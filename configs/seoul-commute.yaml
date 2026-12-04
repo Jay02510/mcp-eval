@@ -1,0 +1,46 @@
+# Eval config for the Seoul Commute MCP server.
+name: seoul-commute
+
+server:
+  # Local: start the server as a subprocess over stdio.
+  transport: stdio
+  command: uv
+  args: ["run", "--directory", "../seoul-commute-mcp", "python", "server.py"]
+  # Remote alternative (Cloud Run):
+  # transport: http
+  # url: https://<service>.run.app/mcp
+
+cases:
+  - cases/seoul-commute/*.yaml
+
+# Deliberately plain, like a general chat app: the tools must carry the rules.
+system_prompt: |
+  You are a helpful assistant. You have tools with live Seoul weather,
+  air quality and subway data. Current time: {now} KST. Answer the user's
+  question briefly and clearly, in the user's language.
+
+models:
+  - {provider: anthropic, model: claude-haiku-5-5}
+  - {provider: gemini, model: gemini-3.8-flash}
+  # - {provider: openai, model: <fill in>}
+
+# USD per million tokens. Fill in from each provider's pricing page before
+# trusting cost numbers.
+prices:
+  claude-haiku-5-5: {input: null, output: null}
+  gemini-3.8-flash: {input: null, output: null}
+
+judge:
+  # Must be a different model family from the model being judged; the runner
+  # picks the first judge whose provider differs.
+  - {provider: anthropic, model: claude-haiku-5-5}
+  - {provider: gemini, model: gemini-3.8-flash}
+
+run:
+  cassette_mode: replay      # record | replay | live
+  on_miss: error             # error | live
+  repeats: 1
+  max_turns: 8
+  temperature: 0
+  delay_seconds: 4           # between cases, for free-tier rate limits
+  cost_ceiling_usd: 2.00     # stop the run past this total

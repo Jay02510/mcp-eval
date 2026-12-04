@@ -1,0 +1,18 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# os
+.DS_Store
+
+# run outputs (commit chosen baselines with `git add -f`)
+results/*
+!results/.gitkeep
+
+# local tools
+.claude/

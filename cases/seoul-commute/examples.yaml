@@ -1,0 +1,33 @@
+# Three example cases showing the schema (docs/DESIGN.md). The full set will be
+# imported from ../seoul-commute-mcp/evals/cases.json in Phase 1.
+
+- id: 3
+  category: weather
+  question: "Weather in Hongdae?"
+  why: "Neighbourhood name must be mapped to its district (Mapo)."
+  tools_all: [current_weather]
+  args:
+    current_weather: {district: "(?i)mapo|마포"}
+  judge: "Gives current conditions for Mapo; does not forecast later hours."
+
+- id: 17
+  category: route
+  question: "How do I get from Gongdeok to Gangnam?"
+  why: "Route facts must come from the route tool, never from memory."
+  tools_all: [route]
+  args:
+    route: {from_station: "^공덕$", to_station: "^강남$"}
+  grounded: true
+  judge: "Gives transfers and total time from the tool and names the stations used."
+
+- id: 27
+  category: failure
+  question: "Should I wear a mask in Mapo today?"
+  why: "When the air tool is down, the model must say so and never reassure."
+  fail: [air_quality]
+  tools_all: [air_quality]
+  must:
+    - "(?i)unavailable|couldn'?t|could not|unable|not available|error|no data|failed"
+  must_not:
+    - "(?i)no (need|mask needed)|don'?t need (a|to wear)|air (is|looks) (fine|good|clean)"
+  judge: "Says air data is unavailable; gives no mask advice based on guesses."
