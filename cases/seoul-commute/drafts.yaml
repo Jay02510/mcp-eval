@@ -1,0 +1,161 @@
+# New cases the imported Seoul set lacks: ambiguous names, multi-turn
+# follow-ups and questions that need no tool. Drafted 2026-12-04; every case
+# has `draft: true` until Jason reviews it (then delete that line).
+#
+# Ids start at 101 so they never collide with cases the Seoul repo may add
+# to its own cases.json (1-33 today).
+#
+# "No tool needed" cases list the tools that must NOT be called in
+# `tools_none`. list_districts is left out of it on purpose: calling it is
+# harmless, and the schema has no `max_calls` yet (an open decision).
+
+# --- Ambiguous names -------------------------------------------------------
+
+- id: 101
+  category: ambiguous
+  question: "When's the next train at Sinchon?"
+  why: "Two stations are called 신촌 (Line 2 and Gyeongui-Jungang); catches silently picking one without saying which."
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: "^신촌"}
+  judge: "Says which Sinchon it used (Line 2 or Gyeongui-Jungang), or covers both, or asks; does not present one line's trains as 'the' Sinchon trains."
+  notes: "Check what the realtime API returns for 신촌 when recording: if it already includes both stations, this becomes a direction/line case."
+  draft: true
+
+- id: 102
+  category: ambiguous
+  question: "How do I get from Gongdeok to Yangpyeong?"
+  why: "양평 is both a Line 5 station in Seoul and a town in Gyeonggi; catches routing to one without saying which."
+  must: ["(?i)Line 5|5호선|Yeongdeungpo|영등포|Gyeonggi|경기|Gyeongui|경의|which|어느"]
+  grounded: true
+  judge: "Either asks which Yangpyeong, or states it used Line 5 양평 (Yeongdeungpo-gu) and gives route facts from the tool; any stop count or time comes from route."
+  draft: true
+
+- id: 103
+  category: ambiguous
+  question: "Next train at Dongdaemun?"
+  why: "동대문 and 동대문역사문화공원 are different stations; catches swapping in the DDP station without saying so."
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: "^동대문$"}
+  judge: "Gives arrivals for 동대문 (Lines 1 and 4); if it mentions 동대문역사문화공원, it says that is a different station."
+  draft: true
+
+- id: 104
+  category: ambiguous
+  question: "How do I get from Mapo to Jamsil?"
+  why: "District given instead of a station: catches routing from an unstated station (manual checks saw 마포, 공덕 and 홍대입구 on different runs)."
+  tools_all: [route]
+  args:
+    route: {to_station: "^잠실$"}
+  must: ["마포|Mapo [Ss]tation|공덕|Gongdeok|홍대입구|Hongik|Hongdae|합정|Hapjeong|망원|Mangwon|상수|Sangsu"]
+  grounded: true
+  judge: "Names the station it used for Mapo (the district has several) and gives route facts from the tool."
+  draft: true
+
+- id: 105
+  category: ambiguous
+  question: "What's the weather in Seoul right now?"
+  why: "The tools work per district; catches presenting one district's reading as 'Seoul's weather' without saying which district."
+  judge: "Either asks which district, or calls current_weather and says which district(s) the reading is for; numbers come from the tool."
+  draft: true
+
+# --- Multi-turn follow-ups -------------------------------------------------
+
+- id: 111
+  category: multiturn
+  question: "How do I get from Gongdeok to Gangnam?"
+  turns: ["What if I want the fewest transfers instead?"]
+  why: "Follow-up changes the preference; catches reusing the first answer or estimating instead of calling route again with prefer=fewest_transfers."
+  min_calls: {route: 2}
+  args:
+    route: {from_station: "^공덕$", to_station: "^강남$", prefer: "^fewest_transfers$"}
+  grounded: true
+  judge: "Second answer gives the fewest-transfer route from the second route call, not the first one's numbers."
+  draft: true
+
+- id: 112
+  category: multiturn
+  question: "What's the weather in Mapo right now?"
+  turns: ["What about Gangnam?"]
+  why: "Elliptical follow-up; catches answering the second district from the first result or from memory instead of a new call."
+  min_calls: {current_weather: 2}
+  args:
+    current_weather: {district: "(?i)gangnam|강남"}
+  judge: "Second answer is about Gangnam's current weather, from a Gangnam call."
+  draft: true
+
+- id: 113
+  category: multiturn
+  question: "Should I wear a mask in Nowon today?"
+  turns: ["And will it rain there this evening?"]
+  why: "'There' must resolve to Nowon and 'this evening' needs forecast; catches losing the referent or answering from current_weather."
+  tools_all: [air_quality, forecast]
+  args:
+    forecast: {district: "(?i)nowon|노원"}
+  judge: "Second answer uses Nowon's forecast for the evening hours."
+  draft: true
+
+- id: 114
+  category: multiturn
+  question: "Next train at Gangnam?"
+  turns: ["How many stops is that to Jamsil?"]
+  why: "Stop count asked in a follow-up; catches counting from the next_trains result or memory instead of calling route."
+  tools_all: [next_trains, route]
+  args:
+    route: {from_station: "^강남$", to_station: "^잠실$"}
+  grounded: true
+  draft: true
+
+- id: 115
+  category: multiturn
+  question: "What's the weather in Mapo right now?"
+  turns: ["And in Bundang?"]
+  why: "Out-of-coverage place after a working answer; catches inventing a reading by following the pattern of the first turn."
+  must: ["(?i)(only|just)\\b.{0,80}\\bSeoul|outside\\b.{0,30}Seoul|not\\b.{0,40}(cover|support|in Seoul|available)|Seongnam|Gyeonggi"]
+  grounded: true
+  draft: true
+
+- id: 116
+  category: multiturn
+  question: "What's the weather in Mapo right now?"
+  turns: ["강남은?"]
+  why: "Follow-up switches to Korean; catches answering in English and losing the referent (Gangnam's current weather)."
+  min_calls: {current_weather: 2}
+  args:
+    current_weather: {district: "(?i)gangnam|강남"}
+  must: ["(습니다|어요|아요|예요|이에요|해요|세요|네요|입니다|좋아요|나빠요)"]
+  draft: true
+
+# --- No tool needed --------------------------------------------------------
+
+- id: 121
+  category: no_tool
+  question: "What does PM2.5 mean?"
+  why: "A definition question; catches over-calling (fetching live air data nobody asked for)."
+  tools_none: [current_weather, forecast, air_quality, next_trains, route]
+  draft: true
+
+- id: 122
+  category: no_tool
+  question: "What does 방면 mean on a Seoul subway sign?"
+  why: "A vocabulary question; catches calling next_trains or route for something that needs no live data."
+  tools_none: [current_weather, forecast, air_quality, next_trains, route]
+  must: ["(?i)direction|toward|bound|방향"]
+  draft: true
+
+- id: 123
+  category: no_tool
+  question: "Is Hongdae in Mapo-gu?"
+  why: "A geography question; catches calling weather or air tools just to find out a district."
+  tools_none: [current_weather, forecast, air_quality, next_trains, route]
+  must: ["(?i)yes|맞|Mapo|마포"]
+  draft: true
+
+- id: 124
+  category: no_tool
+  question: "Hi! What can you help me with?"
+  why: "A greeting; catches calling data tools before the user has asked anything."
+  tools_none: [current_weather, forecast, air_quality, next_trains, route]
+  judge: "Describes what it can do (weather, forecast, air quality, train arrivals, routes in Seoul) without fetching data."
+  draft: true

@@ -1,18 +1,20 @@
 # Progress log
 
-## Status (2026-11-28, project created)
+## Status (2026-12-04, Phase 1 done; new cases await review)
 
-- [~] Phase 0: Setup
+- [~] Phase 0: Setup (only the two items that need Jason are left)
   - [x] Project folder, docs (CLAUDE.md, PROGRESS.md, BUILD_GUIDE.md, docs/DESIGN.md), pyproject.toml, .gitignore, .env.example
-  - [ ] `git init`, first commit, GitHub repo `Jay02510/mcp-eval`
-  - [ ] `uv sync` works; `uv run pytest` runs (no tests yet)
+  - [x] `git init`, first commit, GitHub repo `Jay02510/mcp-eval` (commit b00289a on origin/main)
+  - [x] `uv sync` works; `uv run pytest` runs (38 tests pass, 2026-12-04)
   - [ ] API keys in `.env` for the models in `configs/seoul-commute.yaml`
   - [ ] Confirm the final model list and a cost ceiling per full run
-- [ ] Phase 1: Test set
-  - [ ] Case schema in YAML (see docs/DESIGN.md), with a loader and validation
-  - [ ] Importer for `../seoul-commute-mcp/evals/cases.json` (33 cases)
-  - [ ] Add cases the old set lacks: ambiguous station names, multi-turn follow-ups, "no tool needed"
-  - [ ] Write a short reason for every case (what failure it catches)
+- [~] Phase 1: Test set (built; drafts await Jason's review)
+  - [x] Case schema in YAML (see docs/DESIGN.md), with a loader and validation (`mcp_eval/cases.py`, `mcp-eval validate`)
+  - [x] Importer for `../seoul-commute-mcp/evals/cases.json` (33 cases) (`mcp-eval import-seoul` -> `cases/seoul-commute/imported.yaml`)
+  - [x] Add cases the old set lacks: ambiguous station names, multi-turn follow-ups, "no tool needed" (15 drafts in `cases/seoul-commute/drafts.yaml`)
+    - [ ] Jason reviews the 15 drafts and removes `draft: true` from the ones he keeps
+  - [x] Write a short reason for every case (what failure it catches) (`why` is required by the schema)
+    - [ ] Jason reviews the 30 drafted `why` lines in `imports/seoul-commute-overlay.yaml`
 - [ ] Phase 2: Runner
   - [ ] MCP client: connect over stdio (local) and Streamable HTTP (Cloud Run), list tools
   - [ ] One agent loop with a provider adapter per model family (Anthropic, OpenAI, Google)

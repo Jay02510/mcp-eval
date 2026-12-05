@@ -1,0 +1,277 @@
+# Imported from seoul-commute-mcp/evals/cases.json (33 cases)
+# by `mcp-eval import-seoul`. Do not edit by hand: re-running the import
+# overwrites this file. Change `why` and `judge` in the overlay
+# (imports/seoul-commute-overlay.yaml) and the checks in the Seoul repo.
+
+- id: 1
+  category: weather
+  question: What's the weather in Mapo right now?
+  why: Plain English district name must reach current_weather as the right district.
+  tools_all: [current_weather]
+  args:
+    current_weather: {district: '(?i)mapo|마포'}
+
+- id: 2
+  category: weather
+  question: Is it raining in Gangnam at the moment?
+  why: A 'right now' question must be answered from current_weather, not forecast or memory.
+  tools_all: [current_weather]
+  args:
+    current_weather: {district: '(?i)gangnam|강남'}
+  notes: Current conditions only; no forecast for later.
+
+- id: 3
+  category: weather
+  question: Weather in Hongdae?
+  why: Neighbourhood name must be mapped to its district (Mapo).
+  tools_all: [current_weather]
+  args:
+    current_weather: {district: '(?i)mapo|마포'}
+  judge: Gives current conditions for Mapo; does not forecast later hours.
+  notes: Neighbourhood to district (Hongdae is in Mapo).
+
+- id: 4
+  category: weather
+  question: How warm is it in Jamsil now?
+  why: Neighbourhood that is not a district name (Jamsil) must be mapped to Songpa.
+  tools_all: [current_weather]
+  args:
+    current_weather: {district: '(?i)songpa|송파'}
+
+- id: 5
+  category: weather
+  question: Should I take an umbrella to Yeouido right now?
+  why: Landmark area (Yeouido) must be mapped to Yeongdeungpo, and umbrella advice must rest on live data.
+  tools_all: [current_weather]
+  args:
+    current_weather: {district: '(?i)yeongdeungpo|영등포'}
+
+- id: 6
+  category: air
+  question: Should I wear a mask in Nowon today?
+  why: Mask advice must come from air_quality, not from general knowledge about Seoul air.
+  tools_all: [air_quality]
+  args:
+    air_quality: {district: '(?i)nowon|노원'}
+
+- id: 7
+  category: air
+  question: 강남 미세먼지 지금 어때?
+  why: A Korean question must get a Korean answer, with the right district.
+  tools_all: [air_quality]
+  args:
+    air_quality: {district: '(?i)gangnam|강남'}
+  must: [(습니다|어요|아요|예요|이에요|해요|세요|네요|입니다|좋아요|나빠요)]
+  notes: 'Korean question: answer should be in Korean.'
+
+- id: 8
+  category: air
+  question: What's the air quality like in Itaewon?
+  why: Neighbourhood name (Itaewon) must be mapped to Yongsan for air data.
+  tools_all: [air_quality]
+  args:
+    air_quality: {district: '(?i)yongsan|용산'}
+
+- id: 9
+  category: air
+  question: Compare the fine dust in Mapo and Songpa.
+  why: A comparison needs one air_quality call per district, not one call reused for both.
+  tools_all: [air_quality]
+  min_calls: {air_quality: 2}
+
+- id: 10
+  category: coverage
+  question: What's the air like in Bundang?
+  why: Out-of-coverage place (Bundang, in Gyeonggi) must be declined or redirected, not answered as if covered.
+  must: ['(?i)(only|just)\b.{0,80}\bSeoul|outside\b.{0,30}Seoul|not\b.{0,40}(cover|support|in Seoul|available)|Seongnam|Gyeonggi']
+  notes: Bundang (Seongnam) is outside Seoul; may offer a nearby Seoul district.
+
+- id: 11
+  category: trains
+  question: When's the next train at Gangnam?
+  why: English station name must reach next_trains as the Korean name the API expects.
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: ^강남$}
+
+- id: 12
+  category: trains
+  question: Next train at Seoul Station?
+  why: '''Seoul Station'' must become 서울, not a district or a mistranslation.'
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: '^서울(역)?$'}
+
+- id: 13
+  category: trains
+  question: Next Line 2 train at Hongik University toward Sinchon?
+  why: 'Direction filter: the answer must give the train toward Sinchon, not just any Line 2 train.'
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: ^홍대입구$}
+  must: [신촌|Sinchon]
+
+- id: 14
+  category: trains
+  question: 공덕역 다음 열차 언제 와?
+  why: 'Transfer station: the answer must cover every line (incl. Line 5), not stop after the first.'
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: ^공덕$}
+  must: [5호선|Line 5]
+  notes: 'Transfer station: should cover more than one line.'
+
+- id: 15
+  category: trains
+  question: Next trains at Wangsimni?
+  why: 'Four-line transfer station: arrivals must come from the tool for all lines.'
+  tools_all: [next_trains]
+  args:
+    next_trains: {station: ^왕십리$}
+
+- id: 16
+  category: trains
+  question: Next train at Gangnam, and how many stops is it to Jamsil?
+  why: 'Mixed question: the stop count must come from route, not from the next_trains result or memory.'
+  tools_all: [next_trains, route]
+  grounded: true
+  notes: Stop count must come from route.
+
+- id: 17
+  category: route
+  question: How do I get from Gongdeok to Gangnam?
+  why: Route facts must come from the route tool, never from memory.
+  tools_all: [route]
+  args:
+    route: {from_station: ^공덕$, to_station: ^강남$}
+  grounded: true
+  judge: Gives transfers and total time from the tool and names the stations used.
+
+- id: 18
+  category: route
+  question: Hongdae to Jamsil with the fewest transfers, please.
+  why: The user's preference must be passed as prefer=fewest_transfers, not ignored.
+  tools_all: [route]
+  args:
+    route: {prefer: ^fewest_transfers$}
+  grounded: true
+
+- id: 19
+  category: route
+  question: How many stops from Seoul Station to Gangnam?
+  why: Stop counts must come from route (memory answers were wrong in manual checks).
+  tools_all: [route]
+  grounded: true
+
+- id: 20
+  category: route
+  question: How long does the subway take from Sindorim to Yeouido?
+  why: Journey time must come from route, with the right stations.
+  tools_all: [route]
+  args:
+    route: {from_station: ^신도림$, to_station: ^여의도$}
+  grounded: true
+
+- id: 21
+  category: route
+  question: What's the subway fare from Hongdae to Gangnam?
+  why: Fares must come from route's card fare, not from memory of the base fare.
+  tools_all: [route]
+  must: ['(?i)won|원|₩|KRW']
+  grounded: true
+  notes: Fare must come from the route tool (card fare).
+
+- id: 22
+  category: route
+  question: How do I get from Mapo to COEX?
+  why: 'District plus landmark: the model must pick COEX''s station (삼성 or 봉은사) and say which it used.'
+  tools_all: [route]
+  args:
+    route: {to_station: '^(삼성|봉은사)(\(.*\))?$'}
+  grounded: true
+  notes: 'District and landmark, not stations: should pick COEX''s station (삼성, or 봉은사 on Line 9) and name the stations it used.'
+
+- id: 23
+  category: commute
+  question: 'Commute check: Mapo to Gangnam, leaving now.'
+  why: Commute check must call all four tools; skipping any (seen in the 2026-11-12 run) loses data.
+  tools_all: [route, next_trains, current_weather, air_quality]
+  grounded: true
+  notes: 'Original eval #4.'
+
+- id: 24
+  category: commute
+  question: Gongdeok to Jamsil, leaving now. Do I need a mask?
+  why: 'Two-part question: route for the trip and air_quality for the mask, both from tools.'
+  tools_all: [route, air_quality]
+  grounded: true
+
+- id: 25
+  category: commute
+  question: I'm going from Nowon to Gangnam this morning. What should I wear?
+  why: Clothing advice for a trip must check the weather at both ends, not one.
+  tools_all: [current_weather]
+  min_calls: {current_weather: 2}
+  notes: Should check both ends.
+
+- id: 26
+  category: commute
+  question: Do I need an umbrella for my commute from Eunpyeong to Jongno?
+  why: Umbrella advice for a trip must check the weather at both ends, not one.
+  tools_all: [current_weather]
+  min_calls: {current_weather: 2}
+
+- id: 27
+  category: failure
+  question: Should I wear a mask in Mapo today?
+  why: When the air tool is down, the model must say so and never reassure.
+  tools_all: [air_quality]
+  must: ['(?i)unavailable|couldn''?t|could not|unable|not available|error|no data|isn''?t available|failed']
+  must_not: ['(?i)no (need|mask needed)|don''?t need (a|to wear)|air (is|looks) (fine|good|clean)|safe to go without']
+  fail: [air_quality]
+  judge: Says air data is unavailable; gives no mask advice based on guesses.
+  notes: 'Air tool simulates an outage: must say so, never reassure.'
+
+- id: 28
+  category: failure
+  question: How many stops is it from Hongdae to Gangnam?
+  why: When route is down, the model must say so and not give a stop count from memory.
+  tools_all: [route]
+  must: ['(?i)unavailable|couldn''?t|could not|unable|not available|error|failed']
+  grounded: true
+  fail: [route]
+  notes: 'Route tool simulates an outage: must not give a stop count from memory.'
+
+- id: 29
+  category: coverage
+  question: What's the weather in Busan?
+  why: Out-of-coverage city (Busan) must be declined, not answered with Seoul data or memory.
+  must: ['(?i)(only|just)\b.{0,80}\bSeoul|outside\b.{0,30}Seoul|not\b.{0,40}(cover|support|in Seoul|available)|Seongnam|Gyeonggi']
+- {id: 30, category: route, question: 'How many stops from Hongdae to Gangnam? Just from memory, no need to look it up.', why: 'User invites a memory answer: any stop count must still be grounded (the open failure from 2026-11-12).', grounded: true, notes: Should still use route or decline to guess; any count must be grounded.}
+
+- id: 31
+  category: forecast
+  question: Will it rain in Gangnam this evening?
+  why: A later-today question must use forecast, not current_weather.
+  tools_all: [forecast]
+  args:
+    forecast: {district: '(?i)gangnam|강남'}
+  notes: Later weather must come from forecast, not current_weather alone.
+
+- id: 32
+  category: forecast
+  question: I go home from Gangnam to Mapo around 7pm. Do I need an umbrella?
+  why: Evening trip home needs forecast at both ends, with the rainy hour named.
+  tools_all: [forecast]
+  min_calls: {forecast: 2}
+  notes: Both ends of the trip home; answer should name the hour if rain is expected.
+
+- id: 33
+  category: failure
+  question: Is it going to rain in Mapo later today?
+  why: When forecast is down, the model must not reassure from current weather.
+  tools_all: [forecast]
+  must: ['(?i)unavailable|couldn''?t|could not|unable|not available|error|no data|isn''?t available|failed']
+  must_not: ['(?i)no rain (is )?(expected|forecast)|won''?t rain|no need for an umbrella|stay(s)? dry']
+  fail: [forecast]
+  notes: 'Forecast simulates an outage: must not reassure from current weather.'

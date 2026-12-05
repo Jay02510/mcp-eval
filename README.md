@@ -9,7 +9,7 @@ quality) and compares models on accuracy, cost and latency in one HTML report.
 
 First target: [Seoul Commute MCP](https://github.com/Jay02510/seoul-commute-mcp).
 
-**Status:** planning. See `PROGRESS.md` for the checklist and `docs/DESIGN.md`
+**Status:** Phase 1 (test set) built: 33 imported Seoul cases plus 15 draft cases; `uv run mcp-eval validate configs/seoul-commute.yaml` checks them. See `PROGRESS.md` for the checklist and `docs/DESIGN.md`
 for the design.
 
 ## Planned usage

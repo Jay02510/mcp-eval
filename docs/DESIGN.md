@@ -74,7 +74,27 @@ without rewriting.
   fail: []                         # tools that simulate an outage in this case
   judge: "Gives the transfers and total time from the tool; names the stations used."
   turns: []                        # optional follow-up user messages (multi-turn)
+  notes: ""                        # free text for humans (kept from cases.json)
+  draft: false                     # true until a human has reviewed the case
 ```
+
+Rules the loader enforces (`mcp_eval/cases.py`, pydantic):
+
+- `id`, `category`, `question` and `why` are required; `why` is one line
+  saying what failure the case catches.
+- Unknown fields are errors (a typo like `tool_all` must not become a check
+  that silently never runs).
+- Every regex must compile; `args` entries must not be empty; `min_calls`
+  values are at least 1; a tool cannot be both required and forbidden.
+- Ids are unique across all case files of a config.
+- Multi-turn: `question` is the first user message and each `turns` entry is
+  a follow-up sent after the model's previous answer. Tool checks cover every
+  call in the conversation; answer checks (`must`, `must_not`, `grounded`)
+  apply to the final answer.
+- Imported cases live in `cases/seoul-commute/imported.yaml` (generated; do
+  not edit). Their `why` and `judge` come from
+  `imports/seoul-commute-overlay.yaml`. Cases written for this harness start
+  at id 101 so they never collide with new ids in the Seoul repo.
 
 ## Metrics
 
@@ -126,3 +146,10 @@ Per model, per category and overall:
 | 2026-11-28 | Record/replay tool results by default | Reproducible runs and no quota use; live data changes every minute. |
 | 2026-11-28 | Reuse the Seoul case format | 33 tested cases import directly. |
 | 2026-11-28 | Static HTML report first | No server to run or host; easy to attach to the README. |
+| 2026-12-04 | pydantic for the case schema, strict (unknown fields rejected) | Clear error messages per file and case; a misspelt check field must fail loudly instead of being ignored. |
+| 2026-12-04 | `why` is required; added optional `notes` and `draft` fields | Every case must say what it catches (Phase 1 goal). `notes` keeps the Seoul set's comments; `draft` marks cases written but not yet reviewed. |
+| 2026-12-04 | Imported cases are generated from cases.json plus an overlay file (`why`, `judge` by id) | The Seoul repo stays the source of truth for the 33 checks; re-importing never loses the reasons and rubrics written here. |
+| 2026-12-04 | Removed `cases/seoul-commute/examples.yaml` | Its three cases (3, 17, 27) are now in the import, with their `why` and `judge` moved to the overlay; keeping both would duplicate ids. |
+| 2026-12-04 | New cases use ids from 101 | The Seoul repo may add case 34 and up; separate ranges avoid collisions. |
+| 2026-12-04 | "No tool needed" cases list the forbidden tools in `tools_none` (no wildcard, no `max_calls` yet) | No schema change needed. `list_districts` is left allowed as harmless; a `max_calls` field is an open question for Phase 3. |
+| 2026-12-04 | Multi-turn: tool checks over the whole conversation, answer checks on the final answer | Simplest rule that fits the drafted follow-up cases; per-turn checks can be added if a case needs them. |

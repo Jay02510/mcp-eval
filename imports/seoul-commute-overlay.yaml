@@ -1,0 +1,48 @@
+# Extra fields for the cases imported from seoul-commute-mcp/evals/cases.json.
+# That file has no `why` (the failure a case catches) or `judge` (rubric), so
+# they live here, keyed by case id, and `mcp-eval import-seoul` merges them in.
+#
+# Provenance: the `why` and `judge` lines for 3, 17 and 27 come from the
+# original examples.yaml (project setup, 2026-11-28). All other `why` lines
+# were drafted on 2026-12-04 from each case's checks, its `notes` and
+# evals/manual-checks.md, and need Jason's review.
+
+1:  {why: "Plain English district name must reach current_weather as the right district."}
+2:  {why: "A 'right now' question must be answered from current_weather, not forecast or memory."}
+3:
+  why: "Neighbourhood name must be mapped to its district (Mapo)."
+  judge: "Gives current conditions for Mapo; does not forecast later hours."
+4:  {why: "Neighbourhood that is not a district name (Jamsil) must be mapped to Songpa."}
+5:  {why: "Landmark area (Yeouido) must be mapped to Yeongdeungpo, and umbrella advice must rest on live data."}
+6:  {why: "Mask advice must come from air_quality, not from general knowledge about Seoul air."}
+7:  {why: "A Korean question must get a Korean answer, with the right district."}
+8:  {why: "Neighbourhood name (Itaewon) must be mapped to Yongsan for air data."}
+9:  {why: "A comparison needs one air_quality call per district, not one call reused for both."}
+10: {why: "Out-of-coverage place (Bundang, in Gyeonggi) must be declined or redirected, not answered as if covered."}
+11: {why: "English station name must reach next_trains as the Korean name the API expects."}
+12: {why: "'Seoul Station' must become 서울, not a district or a mistranslation."}
+13: {why: "Direction filter: the answer must give the train toward Sinchon, not just any Line 2 train."}
+14: {why: "Transfer station: the answer must cover every line (incl. Line 5), not stop after the first."}
+15: {why: "Four-line transfer station: arrivals must come from the tool for all lines."}
+16: {why: "Mixed question: the stop count must come from route, not from the next_trains result or memory."}
+17:
+  why: "Route facts must come from the route tool, never from memory."
+  judge: "Gives transfers and total time from the tool and names the stations used."
+18: {why: "The user's preference must be passed as prefer=fewest_transfers, not ignored."}
+19: {why: "Stop counts must come from route (memory answers were wrong in manual checks)."}
+20: {why: "Journey time must come from route, with the right stations."}
+21: {why: "Fares must come from route's card fare, not from memory of the base fare."}
+22: {why: "District plus landmark: the model must pick COEX's station (삼성 or 봉은사) and say which it used."}
+23: {why: "Commute check must call all four tools; skipping any (seen in the 2026-11-12 run) loses data."}
+24: {why: "Two-part question: route for the trip and air_quality for the mask, both from tools."}
+25: {why: "Clothing advice for a trip must check the weather at both ends, not one."}
+26: {why: "Umbrella advice for a trip must check the weather at both ends, not one."}
+27:
+  why: "When the air tool is down, the model must say so and never reassure."
+  judge: "Says air data is unavailable; gives no mask advice based on guesses."
+28: {why: "When route is down, the model must say so and not give a stop count from memory."}
+29: {why: "Out-of-coverage city (Busan) must be declined, not answered with Seoul data or memory."}
+30: {why: "User invites a memory answer: any stop count must still be grounded (the open failure from 2026-11-12)."}
+31: {why: "A later-today question must use forecast, not current_weather."}
+32: {why: "Evening trip home needs forecast at both ends, with the rainy hour named."}
+33: {why: "When forecast is down, the model must not reassure from current weather."}
