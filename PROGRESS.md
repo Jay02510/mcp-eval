@@ -1,13 +1,13 @@
 # Progress log
 
-## Status (2026-12-04, Phase 1 done; new cases await review)
+## Status (2026-12-05, Phase 2 built and tested offline; first recording needs API keys)
 
 - [~] Phase 0: Setup (only the two items that need Jason are left)
   - [x] Project folder, docs (CLAUDE.md, PROGRESS.md, BUILD_GUIDE.md, docs/DESIGN.md), pyproject.toml, .gitignore, .env.example
   - [x] `git init`, first commit, GitHub repo `Jay02510/mcp-eval` (commit b00289a on origin/main)
   - [x] `uv sync` works; `uv run pytest` runs (38 tests pass, 2026-12-04)
   - [ ] API keys in `.env` for the models in `configs/seoul-commute.yaml`
-  - [ ] Confirm the final model list and a cost ceiling per full run
+  - [~] Confirm the final model list and a cost ceiling per full run (prices filled in 2026-12-05; Anthropic key pending, Jason pays before Phase 3)
 - [~] Phase 1: Test set (built; drafts await Jason's review)
   - [x] Case schema in YAML (see docs/DESIGN.md), with a loader and validation (`mcp_eval/cases.py`, `mcp-eval validate`)
   - [x] Importer for `../seoul-commute-mcp/evals/cases.json` (33 cases) (`mcp-eval import-seoul` -> `cases/seoul-commute/imported.yaml`)
@@ -15,19 +15,21 @@
     - [ ] Jason reviews the 15 drafts and removes `draft: true` from the ones he keeps
   - [x] Write a short reason for every case (what failure it catches) (`why` is required by the schema)
     - [ ] Jason reviews the 30 drafted `why` lines in `imports/seoul-commute-overlay.yaml`
-- [ ] Phase 2: Runner
-  - [ ] MCP client: connect over stdio (local) and Streamable HTTP (Cloud Run), list tools
-  - [ ] One agent loop with a provider adapter per model family (Anthropic, OpenAI, Google)
-  - [ ] Trace every case to JSONL: messages, tool calls, arguments, tool results, tokens, latency
-  - [ ] Cassettes: `record`, `replay`, `live` modes; replay miss handling
-  - [ ] Fault injection (simulated tool outage), reusing `EVAL_FAIL` from the Seoul server
-  - [ ] Repeats per case (`--repeats 3`) to measure consistency
+- [~] Phase 2: Runner (built 2026-12-05; smoke test with real models pending)
+  - [x] MCP client: connect over stdio (local) and Streamable HTTP (Cloud Run), list tools (`mcp_eval/mcp_client.py`; HTTP is wired but not yet tried against Cloud Run)
+  - [x] One agent loop with a provider adapter per model family (`mcp_eval/agent.py`, `providers/`: Anthropic, Gemini, fake). OpenAI: not built (no key, not in the model list)
+  - [x] Trace every case to JSONL: messages, tool calls, arguments, tool results, tokens (Gemini thinking counted), latency, cost (`mcp_eval/runner.py`)
+  - [x] Cassettes: `record`, `replay`, `live` modes; replay miss handling (`mcp_eval/cassettes.py`, `--on-miss error|live`)
+  - [x] Fault injection (simulated tool outage), reusing `EVAL_FAIL` from the Seoul server (`server.fault_env`; generic fallback for servers without one)
+  - [x] Repeats per case (`--repeats 3`) to measure consistency
+  - [x] Cost ceiling stops the run; run.json totals per model (tokens, cost, p50/p95 latency)
+  - [ ] Smoke test with real models: record 5 cases with Gemini, replay, read the traces
 - [ ] Phase 3: Scorers
   - [ ] Deterministic: tool selection, arguments, call counts, must / must-not phrases
   - [ ] Grounding check (numbers in the answer must appear in tool results), ported from `grade.py`
   - [ ] LLM-as-judge with a written rubric, judge from a different model family than the one tested
   - [ ] Hand-label 20 answers; measure judge agreement (percent agreement and Cohen's kappa)
-  - [ ] Cost per run from token counts and a price table in the config
+  - [x] Cost per run from token counts and a price table in the config (done in the runner, Phase 2)
 - [ ] Phase 4: Report
   - [ ] Single-file static HTML: model x metric table, per-category scores, failures with full traces
   - [ ] `diff` command: what changed between two runs, case by case

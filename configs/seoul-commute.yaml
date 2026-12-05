@@ -5,7 +5,17 @@ server:
   # Local: start the server as a subprocess over stdio.
   transport: stdio
   command: uv
-  args: ["run", "--directory", "../seoul-commute-mcp", "python", "server.py"]
+  args: ["run", "python", "server.py"]
+  cwd: ../seoul-commute-mcp          # relative to this repo's root
+  # Keys for the data APIs, copied from this repo's .env into the server's
+  # environment (the server also reads its own .env).
+  env_from_dotenv: [DATA_GO_KR_KEY, SEOUL_API_KEY]
+  # The server writes its log here (relative to its own folder) instead of
+  # mixing it into our progress output.
+  env: {SERVER_LOG: logs/mcp-server.log}
+  # The server's own fault switch: a case's `fail` tools are passed as
+  # EVAL_FAIL=air_quality,route so the real outage text is recorded.
+  fault_env: EVAL_FAIL
   # Remote alternative (Cloud Run):
   # transport: http
   # url: https://<service>.run.app/mcp
@@ -18,11 +28,12 @@ system_prompt: |
   You are a helpful assistant. You have tools with live Seoul weather,
   air quality and subway data. Current time: {now} KST. Answer the user's
   question briefly and clearly, in the user's language.
+timezone: Asia/Seoul   # for {now}; in replay, {now} is the time the cassette was recorded
 
 models:
   - {provider: anthropic, model: claude-haiku-5-5}
   - {provider: gemini, model: gemini-3.8-flash}
-  # - {provider: openai, model: <fill in>}
+  # OpenAI: no adapter yet (see docs/DESIGN.md).
 
 # USD per million tokens, standard paid tier, checked 2026-12-05.
 # - claude-haiku-5-5: rates for prompts up to 100K tokens (every eval prompt
@@ -33,12 +44,12 @@ models:
 # Sources: platform.claude.com/docs/en/about-claude/pricing,
 #          ai.google.dev/gemini-api/docs/pricing
 prices:
-  claude-haiku-5-5: {input: 0.10, output: 0.50}
+  claude-haiku-5-5: {input: 0.10, output: 0.50, long_threshold: 100000, long_input: 0.50, long_output: 2.50}
   gemini-3.8-flash: {input: 0.75, output: 3.75}
 
 judge:
-  # Must be a different model family from the model being judged; the runner
-  # picks the first judge whose provider differs.
+  # Must be a different model family from the model being judged; the scorer
+  # (Phase 3) picks the first judge whose provider differs.
   - {provider: anthropic, model: claude-haiku-5-5}
   - {provider: gemini, model: gemini-3.8-flash}
 
@@ -46,7 +57,8 @@ run:
   cassette_mode: replay      # record | replay | live
   on_miss: error             # error | live
   repeats: 1
-  max_turns: 8
+  max_turns: 8               # model calls per user message
+  max_tokens: 800            # visible answer per model call (Gemini gets 4x for thinking)
   temperature: 0
   delay_seconds: 4           # between cases, for free-tier rate limits
   cost_ceiling_usd: 2.00     # stop the run past this total

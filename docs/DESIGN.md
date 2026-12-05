@@ -153,3 +153,11 @@ Per model, per category and overall:
 | 2026-12-04 | New cases use ids from 101 | The Seoul repo may add case 34 and up; separate ranges avoid collisions. |
 | 2026-12-04 | "No tool needed" cases list the forbidden tools in `tools_none` (no wildcard, no `max_calls` yet) | No schema change needed. `list_districts` is left allowed as harmless; a `max_calls` field is an open question for Phase 3. |
 | 2026-12-04 | Multi-turn: tool checks over the whole conversation, answer checks on the final answer | Simplest rule that fits the drafted follow-up cases; per-turn checks can be added if a case needs them. |
+| 2026-12-05 | One server process (or HTTP session) per case | No state leaks between cases, and a case's fault variable only affects that case. Starting the Seoul server takes about a second. |
+| 2026-12-05 | Cassette key = tool name + exact normalised arguments (+ fault flag); record with every model | Never answer with data for different arguments. Models phrase arguments differently, so each model's calls get recorded; misses are reported, not guessed. |
+| 2026-12-05 | Replay lists the live server's tools at the start of every run | Tool-description fixes (Phase 5) reach the models without re-recording; `tools_changed` in the trace shows it. |
+| 2026-12-05 | In replay, `{now}` is the cassette's recording time | The prompt's time must match the recorded weather and trains. |
+| 2026-12-05 | Fault injection through the server's own switch (`fault_env`), generic outage otherwise | The Seoul server adds its own guidance to outage text (route); recording it keeps the test faithful. |
+| 2026-12-05 | A case without a cassette is skipped in replay (`no_cassette`) | A run that can only miss would spend money for nothing. |
+| 2026-12-05 | OpenAI adapter not built | No OpenAI model in the list and no key; the adapter interface makes it a small addition later. |
+| 2026-12-05 | Traces store everything (messages, every tool result); scoring is a separate step | Scores can be recomputed or changed without paying for model calls again. |

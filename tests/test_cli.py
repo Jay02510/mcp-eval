@@ -23,5 +23,18 @@ def test_validate_bad_config(tmp_path, capsys):
 
 
 def test_unbuilt_command_says_so(capsys):
-    assert main(["run"]) == 1
+    assert main(["score"]) == 1
     assert "not built yet" in capsys.readouterr().err
+
+
+def test_run_needs_keys(capsys, monkeypatch):
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    for key in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    assert main(["run", str(ROOT / "configs" / "seoul-commute.yaml"), "--only", "1"]) == 1
+    assert "missing API key" in capsys.readouterr().err
+
+
+def test_parse_ids():
+    from mcp_eval.cli import parse_ids
+    assert parse_ids("11-13, 20") == {11, 12, 13, 20} and parse_ids("") == set()
