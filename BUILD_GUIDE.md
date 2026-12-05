@@ -144,3 +144,4 @@ Phase 2: the runner (MCP client, agent loop, traces, cassettes).
 
 - 2026-11-28: Project created: docs, pyproject, config and example cases.
 - 2026-12-04: Phase 0 `uv sync`/pytest fixed (added `[build-system]`, pydantic). Phase 1: case schema, loader, validation, Seoul importer with overlay, 33 imported cases, 15 draft cases, `validate` and `import-seoul` commands, 38 tests. Removed `examples.yaml` (its cases are in the import). No runs exist yet, so nothing becomes incomparable.
+- 2026-12-05: Model prices filled in `configs/seoul-commute.yaml` (Haiku 5.5 0.10/0.50, Gemini 3.8 Flash 0.75/3.75 until 2026-12-31, then 1.50/7.50). Gemini thinking tokens count as output.

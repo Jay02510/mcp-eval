@@ -24,11 +24,17 @@ models:
   - {provider: gemini, model: gemini-3.8-flash}
   # - {provider: openai, model: <fill in>}
 
-# USD per million tokens. Fill in from each provider's pricing page before
-# trusting cost numbers.
+# USD per million tokens, standard paid tier, checked 2026-12-05.
+# - claude-haiku-5-5: rates for prompts up to 100K tokens (every eval prompt
+#   here is far below that). Over 100K: 0.50 / 2.50.
+# - gemini-3.8-flash: introductory rate until 2026-12-31. From 2027-01-01 it
+#   doubles to 1.50 / 7.50: update these before running in January.
+#   Thinking tokens are billed as output, so the runner must count them.
+# Sources: platform.claude.com/docs/en/about-claude/pricing,
+#          ai.google.dev/gemini-api/docs/pricing
 prices:
-  claude-haiku-5-5: {input: null, output: null}
-  gemini-3.8-flash: {input: null, output: null}
+  claude-haiku-5-5: {input: 0.10, output: 0.50}
+  gemini-3.8-flash: {input: 0.75, output: 3.75}
 
 judge:
   # Must be a different model family from the model being judged; the runner
