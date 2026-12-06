@@ -223,6 +223,29 @@ against canned SDK replies. One integration test starts the real Seoul server
 - `pytest` runs with `-q` from pyproject, so the summary line is hidden; use
   `uv run pytest -o addopts=""` to see the count.
 
+**First real run (2026-12-06): Gemini never answered.** `record` with
+`gemini-3.8-flash` failed case after case with "no answer within 90s", and
+each case took about five minutes (three 90-second timeouts plus retry
+pauses). Changes:
+- The Gemini adapter no longer sends `temperature`. Google recommends leaving
+  Gemini 3 models at the default (1.0) because lower values can make them
+  loop; the config's `temperature: 0` now only applies to Claude.
+- A timeout is no longer retried (rate limits and overloads still get two
+  short retries), so a silent model costs one timeout per case, not three.
+- After 3 cases in a row where a model never answered, the runner skips that
+  model's remaining cases (`status: skipped`) instead of waiting on each.
+- New command `mcp-eval ping` sends one tiny request per model and reports
+  the time, tokens or the exact error. `--try provider:model` checks a model
+  that is not in the config. Run it before a long run:
+  ```bash
+  uv run mcp-eval ping configs/seoul-commute.yaml --try gemini:gemini-3.5-flash
+  ```
+- Worth knowing: the Seoul repo's `.env` sets `GEMINI_MODEL` to
+  `gemini-3.5-flash, gemini-3.7-flash, gemini-3.1-flash-lite`, so the briefing
+  never used 3.8 Flash with this key. If `ping` shows 3.8 Flash failing and
+  3.5 Flash working, switch the config's model (and its price) to the one
+  that answers.
+
 ---
 
 ## Next steps
@@ -241,3 +264,4 @@ against canned SDK replies. One integration test starts the real Seoul server
 - 2026-12-04: Phase 0 `uv sync`/pytest fixed (added `[build-system]`, pydantic). Phase 1: case schema, loader, validation, Seoul importer with overlay, 33 imported cases, 15 draft cases, `validate` and `import-seoul` commands, 38 tests. Removed `examples.yaml` (its cases are in the import). No runs exist yet, so nothing becomes incomparable.
 - 2026-12-05: Model prices filled in `configs/seoul-commute.yaml` (Haiku 5.5 0.10/0.50, Gemini 3.8 Flash 0.75/3.75 until 2026-12-31, then 1.50/7.50). Gemini thinking tokens count as output.
 - 2026-12-05: Phase 2 runner: config loader, MCP connection, cassettes (record/replay/live, miss handling), fault injection via `fault_env`, Anthropic and Gemini adapters, agent loop with multi-turn, traces, cost and cost ceiling, `record` and `run` commands; 72 tests. Config gained `cwd`, `env`, `env_from_dotenv`, `fault_env`, `timezone`, `max_tokens` and Haiku's long-prompt price tier. No runs existed before, so nothing becomes incomparable.
+- 2026-12-06: After the first real run hung on Gemini: no temperature sent to Gemini, no retry after a timeout, a model is skipped after 3 unanswered cases in a row, new `ping` command; 75 tests. The only earlier run has no answers, so nothing becomes incomparable.

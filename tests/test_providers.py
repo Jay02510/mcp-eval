@@ -119,7 +119,7 @@ def test_gemini_tool_call_then_answer_counts_thinking(monkeypatch):
     assert [c.role for c in contents] == ["user", "model", "user"]      # model turn sent back unchanged
     assert contents[2].parts[0].function_response.response == {"error": "Error: down"}
     cfg = sent[0]["config"]
-    assert cfg.temperature == 0 and cfg.max_output_tokens == 400
+    assert cfg.temperature is None and cfg.max_output_tokens == 400   # Gemini 3: default temperature
     assert cfg.automatic_function_calling.disable
 
 

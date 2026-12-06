@@ -84,21 +84,20 @@ class Provider:
         raise NotImplementedError
 
     async def step(self) -> Step:
-        """One model call, with a timeout and a short retry on rate limits and
-        overloads. Delays are kept short: a long silent backoff looked like a
-        hang in the Seoul runner."""
+        """One model call, with a timeout and two short retries on rate limits
+        and overloads. A timeout is not retried: a model that sat silent for
+        the whole timeout rarely answers the next time either, and three
+        timeouts in a row made one case take five minutes."""
         delays = [5, 20]
         for attempt in range(len(delays) + 1):
             try:
                 return await asyncio.wait_for(self._step(), self.run.model_timeout_seconds)
             except TimeoutError:
-                err: ProviderError = RetryableError(
-                    f"no answer within {self.run.model_timeout_seconds:g}s")
+                raise ProviderError(f"no answer within {self.run.model_timeout_seconds:g}s") from None
             except RetryableError as e:
-                err = e
-            if attempt == len(delays):
-                raise err
-            await asyncio.sleep(delays[attempt])
+                if attempt == len(delays):
+                    raise
+                await asyncio.sleep(delays[attempt])
         raise AssertionError("unreachable")
 
 

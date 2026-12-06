@@ -122,3 +122,35 @@ def test_config_rejects_unknown_keys(tmp_path):
     cfg = make_project(tmp_path, run_extra="repeat: 3")
     with pytest.raises(ConfigError, match="repeat"):
         load_config(cfg)
+
+
+def test_gives_up_on_a_model_that_never_answers(tmp_path):
+    from mcp_eval.providers.base import ProviderError
+    cfg = make_project(tmp_path)
+    config = load_config(cfg)
+    tried = []
+
+    def dead(events, tools):
+        tried.append(1)
+        raise ProviderError("no answer within 90s")
+    r = Runner(config, RunOptions(quiet=True, mode="live", out_root=tmp_path / "out"),
+               provider_factory=lambda spec: FakeProvider(spec, config.run, script=dead),
+               target_factory=target_for([]))
+    out = asyncio.run(r.run())
+    meta, traces = read(out)
+    assert [traces[i]["status"] for i in (1, 2, 3, 4)] == ["error", "error", "error", "skipped"]
+    assert len(tried) == 3 and meta["totals"]["fake-script"]["skipped"] == 1
+
+
+def test_ping(tmp_path):
+    from mcp_eval.providers.base import ProviderError
+    from mcp_eval.runner import ping
+    config = load_config(make_project(tmp_path))
+    good = asyncio.run(ping(config, config.models,
+                            lambda spec: FakeProvider(spec, config.run, script=scripted_model)))
+    assert good[0]["ok"]
+
+    def broken(events, tools):
+        raise ProviderError("HTTP 404 NOT_FOUND: model not found")
+    bad = asyncio.run(ping(config, config.models, lambda spec: FakeProvider(spec, config.run, script=broken)))
+    assert not bad[0]["ok"] and "404" in bad[0]["error"]

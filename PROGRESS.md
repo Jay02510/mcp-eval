@@ -23,7 +23,7 @@
   - [x] Fault injection (simulated tool outage), reusing `EVAL_FAIL` from the Seoul server (`server.fault_env`; generic fallback for servers without one)
   - [x] Repeats per case (`--repeats 3`) to measure consistency
   - [x] Cost ceiling stops the run; run.json totals per model (tokens, cost, p50/p95 latency)
-  - [ ] Smoke test with real models: record 5 cases with Gemini, replay, read the traces
+  - [~] Smoke test with real models: record 5 cases with Gemini, replay, read the traces (first try 2026-12-06: Gemini 3.8 Flash never answered; `ping` added to find out why)
 - [ ] Phase 3: Scorers
   - [ ] Deterministic: tool selection, arguments, call counts, must / must-not phrases
   - [ ] Grounding check (numbers in the answer must appear in tool results), ported from `grade.py`

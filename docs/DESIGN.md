@@ -161,3 +161,5 @@ Per model, per category and overall:
 | 2026-12-05 | A case without a cassette is skipped in replay (`no_cassette`) | A run that can only miss would spend money for nothing. |
 | 2026-12-05 | OpenAI adapter not built | No OpenAI model in the list and no key; the adapter interface makes it a small addition later. |
 | 2026-12-05 | Traces store everything (messages, every tool result); scoring is a separate step | Scores can be recomputed or changed without paying for model calls again. |
+| 2026-12-06 | Gemini gets no `temperature`; Claude keeps `temperature: 0` | Google advises the default for Gemini 3 (lower values can loop). The two families are each run at their recommended setting; repeats measure the variance. |
+| 2026-12-06 | Timeouts are not retried; a model is skipped after 3 unanswered cases in a row; `ping` before long runs | The first real run spent about five minutes per case waiting on a model that never answered. |

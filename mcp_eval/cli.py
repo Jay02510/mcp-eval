@@ -83,6 +83,40 @@ def _run(args, mode: str | None) -> int:
     return 0
 
 
+def cmd_ping(args) -> int:
+    import asyncio
+
+    from dotenv import load_dotenv
+
+    from mcp_eval.config import ConfigError, ModelSpec, load_config, missing_keys
+    from mcp_eval.runner import RunError, ping, select_models
+
+    try:
+        config = load_config(args.config)
+        load_dotenv(config.root / ".env")
+        models = select_models(config, args.model or [])
+        # --try provider:model checks a model that is not in the config yet.
+        for item in args.try_model or []:
+            provider, _, name = item.partition(":")
+            models.append(ModelSpec(provider=provider, model=name))
+    except (ConfigError, RunError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    missing = missing_keys(models)
+    if missing:
+        print(f"error: missing API key(s) in .env: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    results = asyncio.run(ping(config, models))
+    for r in results:
+        if r["ok"]:
+            u = r["usage"]
+            print(f"OK    {r['model']}: {r['seconds']}s, said {r['text']!r} "
+                  f"(in {u['input']}, out {u['output']}, thinking {u['thinking']} tokens)")
+        else:
+            print(f"FAIL  {r['model']}: {r['seconds']}s, {r['error']}")
+    return 0 if all(r["ok"] for r in results) else 1
+
+
 def _add_run_args(p, with_mode: bool) -> None:
     p.add_argument("config", help="e.g. configs/seoul-commute.yaml")
     p.add_argument("--model", action="append", help="model name from the config (repeatable)")
@@ -110,6 +144,13 @@ def main(argv=None) -> int:
     p.add_argument("--overlay", default="imports/seoul-commute-overlay.yaml",
                    help="YAML of extra fields (why, judge) per case id")
     p.set_defaults(func=cmd_import_seoul)
+
+    p = sub.add_parser("ping", help="Send one tiny request to each model: checks keys, names and access.")
+    p.add_argument("config")
+    p.add_argument("--model", action="append", help="model name from the config (repeatable)")
+    p.add_argument("--try", dest="try_model", action="append", metavar="PROVIDER:MODEL",
+                   help="also try a model not in the config, e.g. gemini:gemini-3.5-flash")
+    p.set_defaults(func=cmd_ping)
 
     p = sub.add_parser("record", help="Call the real tools and save their results as cassettes.")
     _add_run_args(p, with_mode=False)

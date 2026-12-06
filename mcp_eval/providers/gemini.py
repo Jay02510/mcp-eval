@@ -4,7 +4,8 @@ Gemini 3 models think before answering. Thinking tokens are billed as output
 but reported separately (`thoughts_token_count`), so they are counted here as
 `thinking` and added to the output side of the cost. The model's own turn is
 sent back unchanged, because it carries the "thought signatures" Gemini needs
-to continue after a tool call.
+to continue after a tool call. `run.temperature` is not sent: Google advises
+keeping Gemini 3 models at their default temperature.
 """
 from __future__ import annotations
 
@@ -36,7 +37,8 @@ class GeminiProvider(Provider):
                                        parameters_json_schema=x.input_schema) for x in tools]
         self._config = t.GenerateContentConfig(
             system_instruction=system or None,
-            temperature=self.run.temperature,
+            # No temperature: Google recommends leaving Gemini 3 models at the
+            # default (1.0); lower values can make them loop. See DESIGN.md.
             # max_output_tokens includes thinking tokens on Gemini 3, so leave room.
             max_output_tokens=self.run.max_tokens * 4,
             tools=[t.Tool(function_declarations=decls)] if decls else None,

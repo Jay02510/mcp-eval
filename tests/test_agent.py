@@ -97,3 +97,17 @@ def test_built_in_fake_models():
     assert {"fake-silent", "fake-first-tool"} <= set(BUILT_IN)
     with pytest.raises(ProviderError):
         FakeProvider(ModelSpec(provider="fake", model="nope"), RUN)
+
+
+def test_timeout_is_not_retried(tmp_path):
+    import asyncio as aio
+    calls = []
+
+    class Slow(FakeProvider):
+        async def _step(self):
+            calls.append(1)
+            await aio.sleep(1)
+    p = Slow(ModelSpec(provider="fake", model="scripted"), RunConfig(model_timeout_seconds=0.05),
+             script=lambda e, t: Step(text="x"))
+    conv = asyncio.run(converse(p, "", TOOLS, ["q"], router(tmp_path), max_turns=2))
+    assert "no answer within" in conv.error and len(calls) == 1

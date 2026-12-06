@@ -34,6 +34,9 @@ ProviderFactory = Callable[[ModelSpec], Provider]
 TargetFactory = Callable[[Config, dict[str, str]], Any]
 
 
+GIVE_UP_AFTER = 3   # consecutive cases a model fails without answering
+
+
 class RunError(RuntimeError):
     """The run can't start (missing key, unknown tool, bad selection)."""
 
@@ -184,6 +187,13 @@ class Runner:
                 # (expected after a tool-description fix in Phase 5).
                 "tools_changed": bool(cassette.tools_digest) and cassette.tools_digest != self.digest}
 
+    def skipped(self, spec: ModelSpec, case: Case, repeat: int, reason: str) -> dict:
+        return {"model": spec.model, "provider": spec.provider, "case_id": case.id,
+                "category": case.category, "repeat": repeat, "draft": case.draft,
+                "messages": [case.question, *case.turns], "status": "skipped", "error": reason,
+                "tool_calls": [], "answers": [], "answer": "", "usage": asdict(_zero()),
+                "model_calls": 0, "cost_usd": 0.0, "seconds": 0.0, "seconds_model": 0.0}
+
     def _router(self, cassette: Cassette, case: Case, live) -> ToolRouter:
         return ToolRouter(self.mode, self.on_miss, cassette, live, set(case.fail),
                           server_injects_faults=bool(self.config.server.fault_env), digest=self.digest)
@@ -220,12 +230,24 @@ class Runner:
         n = 0
         with (out / "traces.jsonl").open("a", encoding="utf-8") as f:
             for spec in models:
+                failed_in_a_row, gave_up = 0, ""
                 for case in cases:
                     for repeat in range(1, self.repeats + 1):
                         if self.stopped:
                             break
                         n += 1
-                        t = await self.run_case(spec, case, repeat)
+                        if gave_up:
+                            t = self.skipped(spec, case, repeat, gave_up)
+                        else:
+                            t = await self.run_case(spec, case, repeat)
+                            # A model that never answers (bad name, no access,
+                            # outage) would fail every case slowly: give up on it.
+                            unreachable = t["status"] == "error" and t["model_calls"] == 0 and not t["tool_calls"]
+                            failed_in_a_row = failed_in_a_row + 1 if unreachable else 0
+                            if failed_in_a_row >= GIVE_UP_AFTER:
+                                gave_up = (f"skipped: {spec.model} failed {GIVE_UP_AFTER} cases in a row "
+                                           f"without answering (last: {t['error'][:120]})")
+                                self.log(gave_up)
                         traces.append(t)
                         f.write(json.dumps(t, ensure_ascii=False) + "\n")
                         f.flush()
@@ -270,6 +292,7 @@ def summarize(traces: list[dict]) -> dict:
             "ok": sum(t["status"] == "ok" for t in ts),
             "errors": sum(t["status"] == "error" for t in ts),
             "no_cassette": sum(t["status"] == "no_cassette" for t in ts),
+            "skipped": sum(t["status"] == "skipped" for t in ts),
             "tool_calls": sum(len(t["tool_calls"]) for t in ts),
             "cassette_misses": sum(t.get("misses", 0) for t in ts),
             "input_tokens": sum(t["usage"]["input"] for t in ts),
@@ -279,4 +302,25 @@ def summarize(traces: list[dict]) -> dict:
             "seconds_p50": percentile(secs, 50),
             "seconds_p95": percentile(secs, 95),
         }
+    return out
+
+
+async def ping(config: Config, models: list[ModelSpec],
+               factory: ProviderFactory | None = None) -> list[dict]:
+    """One tiny request per model, no tools: checks the key, the model name
+    and that the API answers, before a run spends time on it."""
+    factory = factory or (lambda spec: make_provider(spec, config.run))
+    out = []
+    for spec in models:
+        started = time.monotonic()
+        try:
+            p = factory(spec)
+            p.start("Reply with the single word OK.", [])
+            p.add_user("Ping.")
+            step = await p.step()
+            out.append({"model": spec.model, "ok": True, "text": step.text.strip()[:60],
+                        "usage": asdict(step.usage), "seconds": round(time.monotonic() - started, 2)})
+        except Exception as e:  # report every kind of failure, keep going
+            out.append({"model": spec.model, "ok": False, "error": f"{type(e).__name__}: {e}"[:300],
+                        "seconds": round(time.monotonic() - started, 2)})
     return out
