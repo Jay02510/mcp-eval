@@ -24,7 +24,20 @@ class ProviderError(RuntimeError):
 
 
 class RetryableError(ProviderError):
-    """Rate limit, overload or a server hiccup: worth another try."""
+    """Rate limit, overload or a server hiccup: worth another try.
+    `wait` is the provider's own "retry in N seconds" hint, if it gave one."""
+
+    def __init__(self, message: str, wait: float | None = None):
+        super().__init__(message)
+        self.wait = wait
+
+
+class QuotaExhausted(ProviderError):
+    """A daily (or longer) quota is used up: retrying today won't help, and the
+    runner skips the model's remaining cases."""
+
+
+MAX_WAIT = 65   # longest provider-suggested pause we sit through (seconds)
 
 
 @dataclass
@@ -97,7 +110,10 @@ class Provider:
             except RetryableError as e:
                 if attempt == len(delays):
                     raise
-                await asyncio.sleep(delays[attempt])
+                # Per-minute limits say how long to wait; honour that (plus a
+                # second) when it is short, else use our own pause.
+                wait = e.wait + 1 if e.wait is not None and e.wait <= MAX_WAIT else delays[attempt]
+                await asyncio.sleep(max(wait, delays[attempt]))
         raise AssertionError("unreachable")
 
 

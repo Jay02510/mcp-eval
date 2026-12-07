@@ -10,11 +10,26 @@ keeping Gemini 3 models at their default temperature.
 from __future__ import annotations
 
 import os
+import re
 
 from mcp_eval.mcp_client import Tool, ToolResult
-from mcp_eval.providers.base import Call, Provider, ProviderError, RetryableError, Step, Usage
+from mcp_eval.providers.base import (Call, Provider, ProviderError, QuotaExhausted, RetryableError,
+                                     Step, Usage)
 
 RETRYABLE = {429, 500, 502, 503, 504}
+
+
+def classify(code: int | None, message: str) -> ProviderError:
+    """Gemini 429s come in two kinds: a per-minute limit ("Please retry in
+    23.1s") worth waiting for, and a per-day limit ("requests per day",
+    "retry in 7h43m") that ends the model's run for today."""
+    text = message or ""
+    if code == 429 and re.search(r"per day|retry in \d+h", text, re.I):
+        return QuotaExhausted(f"daily quota used up: {text[:300]}")
+    if code in RETRYABLE:
+        m = re.search(r"retry in ([\d.]+)s", text)
+        return RetryableError(f"HTTP {code}: {text[:300]}", wait=float(m.group(1)) if m else None)
+    return ProviderError(f"HTTP {code}: {text[:300]}")
 
 
 class GeminiProvider(Provider):
@@ -55,9 +70,7 @@ class GeminiProvider(Provider):
             resp = await self._api.aio.models.generate_content(
                 model=self.spec.model, contents=self._contents, config=self._config)
         except self._errors.APIError as e:
-            if e.code in RETRYABLE:
-                raise RetryableError(f"HTTP {e.code} {e.status}: {e.message}") from e
-            raise ProviderError(f"HTTP {e.code} {e.status}: {e.message}") from e
+            raise classify(e.code, f"{e.status}: {e.message}") from e
         m = resp.usage_metadata
         usage = Usage(input=(m.prompt_token_count or 0) + (m.tool_use_prompt_token_count or 0),
                       output=m.candidates_token_count or 0, thinking=m.thoughts_token_count or 0,

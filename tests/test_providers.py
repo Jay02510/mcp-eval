@@ -133,3 +133,13 @@ def test_gemini_errors(monkeypatch):
         asyncio.run(p._step())
     with pytest.raises(ProviderError, match="empty reply"):
         asyncio.run(p._step())
+
+
+def test_gemini_429_kinds():
+    from mcp_eval.providers.base import QuotaExhausted
+    from mcp_eval.providers.gemini import classify
+    minute = classify(429, "RESOURCE_EXHAUSTED: ... requests per minute limit exceeded ... Please retry in 23.138s.")
+    assert isinstance(minute, RetryableError) and minute.wait == pytest.approx(23.138)
+    day = classify(429, "RESOURCE_EXHAUSTED: ... requests per day limit exceeded ... Please retry in 7h43m19.8s.")
+    assert isinstance(day, QuotaExhausted)
+    assert type(classify(400, "INVALID_ARGUMENT")) is ProviderError

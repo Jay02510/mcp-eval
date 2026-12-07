@@ -246,6 +246,30 @@ pauses). Changes:
   3.5 Flash working, switch the config's model (and its price) to the one
   that answers.
 
+
+**Smoke test (2026-12-07), 5 cases with gemini-3.5-flash:**
+- The harness worked end to end. `record` saved 5 cassettes; `run` replayed
+  them with every tool call marked `replay` and **0 misses**, so no tool quota
+  was used the second time.
+- Cases 1, 11 and 17 answered in both runs, with numbers taken from the tool
+  results (10.1°C; 32 min, 2 transfers, 1,650 won). Case 23 answered in the
+  recording run, then failed in replay. Case 27 failed in both runs. Every
+  failure was the same: HTTP 429 from Gemini.
+- Cause: the key is on Gemini's **free tier**. The 429 messages give its
+  limits: **5 requests per minute and 20 per day**. One full run needs about
+  120 model calls, so the free tier can't run this eval.
+  (The quota message names `gemini-3.6-flash`, though we asked for 3.5 Flash;
+  Google appears to count the two together.)
+- Small things seen: in replay, case 17 called `route` once where the
+  recording called it twice (normal sampling variation, which is why repeats
+  exist). In case 27, Gemini retried `air_quality` with `마포구` after `Mapo`
+  failed, then checked the weather, all before the 429.
+- Fixes: a per-minute 429 now waits as long as Gemini asks ("retry in 23s",
+  up to 65 s). A per-day 429 (`QuotaExhausted`) skips the model's remaining
+  cases at once instead of failing each one.
+- Needed before the full run: turn on billing for the Gemini key (paid tier).
+  Costs are already computed at paid-tier prices.
+
 ---
 
 ## Next steps
@@ -266,3 +290,4 @@ pauses). Changes:
 - 2026-12-05: Phase 2 runner: config loader, MCP connection, cassettes (record/replay/live, miss handling), fault injection via `fault_env`, Anthropic and Gemini adapters, agent loop with multi-turn, traces, cost and cost ceiling, `record` and `run` commands; 72 tests. Config gained `cwd`, `env`, `env_from_dotenv`, `fault_env`, `timezone`, `max_tokens` and Haiku's long-prompt price tier. No runs existed before, so nothing becomes incomparable.
 - 2026-12-06: After the first real run hung on Gemini: no temperature sent to Gemini, no retry after a timeout, a model is skipped after 3 unanswered cases in a row, new `ping` command; 75 tests. The only earlier run has no answers, so nothing becomes incomparable.
 - 2026-12-07: `ping` result: gemini-3.8-flash took 78 s for a one-word reply, gemini-3.5-flash 1.2 s. Config switched to gemini-3.5-flash (1.50 / 9.00 per 1M tokens); cost ceiling raised to $3.00 since 3.5 Flash costs about twice as much.
+- 2026-12-07: Smoke test: harness works (0 replay misses), but Gemini's free tier (5/min, 20/day) stopped it. Per-minute 429s now wait the time Gemini gives; a daily quota skips the model's remaining cases. 77 tests.

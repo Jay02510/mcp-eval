@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from mcp_eval.cassettes import ToolRouter
 from mcp_eval.mcp_client import Tool
-from mcp_eval.providers.base import Provider, ProviderError, Usage
+from mcp_eval.providers.base import Provider, ProviderError, QuotaExhausted, Usage
 
 
 class AgentError(RuntimeError):
@@ -25,6 +25,7 @@ class Conversation:
     usages: list[Usage] = field(default_factory=list)      # one per model call
     seconds_model: float = 0.0
     error: str = ""
+    quota_exhausted: bool = False
 
     @property
     def answer(self) -> str:
@@ -63,4 +64,5 @@ async def converse(provider: Provider, system: str, tools: list[Tool], messages:
                 raise AgentError(f"no answer to message {i + 1} after {max_turns} model calls")
     except (ProviderError, AgentError) as e:
         conv.error = f"{type(e).__name__}: {e}"
+        conv.quota_exhausted = isinstance(e, QuotaExhausted)
     return conv

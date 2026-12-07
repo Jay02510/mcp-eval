@@ -154,3 +154,19 @@ def test_ping(tmp_path):
         raise ProviderError("HTTP 404 NOT_FOUND: model not found")
     bad = asyncio.run(ping(config, config.models, lambda spec: FakeProvider(spec, config.run, script=broken)))
     assert not bad[0]["ok"] and "404" in bad[0]["error"]
+
+
+def test_daily_quota_skips_the_rest_of_the_model(tmp_path):
+    from mcp_eval.providers.base import QuotaExhausted
+    config = load_config(make_project(tmp_path))
+    tried = []
+
+    def capped(events, tools):
+        tried.append(1)
+        raise QuotaExhausted("daily quota used up")
+    r = Runner(config, RunOptions(quiet=True, mode="live", out_root=tmp_path / "out"),
+               provider_factory=lambda spec: FakeProvider(spec, config.run, script=capped),
+               target_factory=target_for([]))
+    _, traces = read(asyncio.run(r.run()))
+    assert [traces[i]["status"] for i in (1, 2, 3, 4)] == ["error", "skipped", "skipped", "skipped"]
+    assert len(tried) == 1

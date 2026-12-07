@@ -175,6 +175,7 @@ class Runner:
         if cost:
             self.spent += cost
         return {**base, "status": "error" if conv.error else "ok", "error": conv.error,
+                "quota_exhausted": conv.quota_exhausted,
                 "answers": conv.answers, "answer": conv.answer,
                 "tool_calls": [asdict(c) for c in router.calls],
                 "misses": sum(c.source == "miss" for c in router.calls),
@@ -244,7 +245,10 @@ class Runner:
                             # outage) would fail every case slowly: give up on it.
                             unreachable = t["status"] == "error" and t["model_calls"] == 0 and not t["tool_calls"]
                             failed_in_a_row = failed_in_a_row + 1 if unreachable else 0
-                            if failed_in_a_row >= GIVE_UP_AFTER:
+                            if t.get("quota_exhausted"):
+                                gave_up = f"skipped: {spec.model} daily quota used up ({t['error'][:160]})"
+                                self.log(gave_up)
+                            elif failed_in_a_row >= GIVE_UP_AFTER:
                                 gave_up = (f"skipped: {spec.model} failed {GIVE_UP_AFTER} cases in a row "
                                            f"without answering (last: {t['error'][:120]})")
                                 self.log(gave_up)
