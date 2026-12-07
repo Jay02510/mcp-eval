@@ -163,3 +163,4 @@ Per model, per category and overall:
 | 2026-12-05 | Traces store everything (messages, every tool result); scoring is a separate step | Scores can be recomputed or changed without paying for model calls again. |
 | 2026-12-06 | Gemini gets no `temperature`; Claude keeps `temperature: 0` | Google advises the default for Gemini 3 (lower values can loop). The two families are each run at their recommended setting; repeats measure the variance. |
 | 2026-12-06 | Timeouts are not retried; a model is skipped after 3 unanswered cases in a row; `ping` before long runs | The first real run spent about five minutes per case waiting on a model that never answered. |
+| 2026-12-07 | Gemini model: gemini-3.5-flash instead of 3.8 Flash | 3.8 Flash took 78 s to answer a ping (3.5 Flash: 1.2 s), which would make a full run take hours. 3.5 Flash is also the model the Seoul briefing already uses with this key. Revisit with `ping` later. |

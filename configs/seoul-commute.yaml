@@ -32,26 +32,27 @@ timezone: Asia/Seoul   # for {now}; in replay, {now} is the time the cassette wa
 
 models:
   - {provider: anthropic, model: claude-haiku-5-5}
-  - {provider: gemini, model: gemini-3.8-flash}
+  - {provider: gemini, model: gemini-3.5-flash}
   # OpenAI: no adapter yet (see docs/DESIGN.md).
 
 # USD per million tokens, standard paid tier, checked 2026-12-05.
 # - claude-haiku-5-5: rates for prompts up to 100K tokens (every eval prompt
 #   here is far below that). Over 100K: 0.50 / 2.50.
-# - gemini-3.8-flash: introductory rate until 2026-12-31. From 2027-01-01 it
-#   doubles to 1.50 / 7.50: update these before running in January.
-#   Thinking tokens are billed as output, so the runner must count them.
+# - gemini-3.5-flash: 1.50 / 9.00. Chosen over gemini-3.8-flash (0.75 / 3.75
+#   until 2026-12-31, then 1.50 / 7.50) because on 2026-12-07 `mcp-eval ping`
+#   took 78 s for a one-word reply from 3.8 Flash and 1.2 s from 3.5 Flash.
+#   Thinking tokens are billed as output; the runner counts them.
 # Sources: platform.claude.com/docs/en/about-claude/pricing,
 #          ai.google.dev/gemini-api/docs/pricing
 prices:
   claude-haiku-5-5: {input: 0.10, output: 0.50, long_threshold: 100000, long_input: 0.50, long_output: 2.50}
-  gemini-3.8-flash: {input: 0.75, output: 3.75}
+  gemini-3.5-flash: {input: 1.50, output: 9.00}
 
 judge:
   # Must be a different model family from the model being judged; the scorer
   # (Phase 3) picks the first judge whose provider differs.
   - {provider: anthropic, model: claude-haiku-5-5}
-  - {provider: gemini, model: gemini-3.8-flash}
+  - {provider: gemini, model: gemini-3.5-flash}
 
 run:
   cassette_mode: replay      # record | replay | live
@@ -61,4 +62,4 @@ run:
   max_tokens: 800            # visible answer per model call (Gemini gets 4x for thinking)
   temperature: 0
   delay_seconds: 4           # between cases, for free-tier rate limits
-  cost_ceiling_usd: 2.00     # stop the run past this total
+  cost_ceiling_usd: 3.00     # stop the run past this total
